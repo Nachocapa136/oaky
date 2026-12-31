@@ -1,0 +1,13 @@
+:root{--accent:#ffb400;--accent2:#e5391f;--bg:#14100e;--card:#211a16;--line:#3a2e27;--text:#fff6ea;--mut:#b7a697}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Nunito',system-ui,sans-serif;line-height:1.4}
+h1,h2,h3,.disp{font-family:'Lilita One','Arial Black',sans-serif;font-weight:400;letter-spacing:.3px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;border-radius:999px;padding:10px 18px;background:var(--card);border:1px solid var(--line);font-weight:800}
+button.main{background:var(--accent);border-color:var(--accent);color:#1c1200}
+button.red{background:var(--accent2);border-color:var(--accent2);color:#fff}
+input,select,textarea{width:100%;background:#0d0a09;border:1px solid var(--line);border-radius:12px;padding:11px 13px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px}
+.hide{display:none!important}

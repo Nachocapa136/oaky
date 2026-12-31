@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Panel de administración</title><link rel="icon" href="/logo.png">
+<link rel="stylesheet" href="/style.css">
+<style>
+.wrap{padding-top:20px;padding-bottom:100px}
+.card{margin-bottom:14px}
+summary{font-weight:800;cursor:pointer;font-size:1.05rem}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chk{display:flex;gap:8px;align-items:center;color:var(--text)}.chk input{width:auto}
+.prod{border-top:1px solid var(--line);padding:12px 0}
+.prod img{width:70px;height:70px;object-fit:cover;border-radius:10px}
+input[type=color]{height:44px;padding:4px}
+#save{position:fixed;left:16px;right:16px;bottom:16px;max-width:868px;margin:auto;padding:15px}
+</style></head><body><div class="wrap">
+<h2>Panel de administración</h2>
+<div id="login" class="card"><form id="form"><label>Contraseña</label><input type="password" id="pass" autocomplete="current-password"><div class="btns"><button class="main">Entrar</button></div></form></div>
+<div id="panel" class="hide">
+  <p><a href="/" target="_blank" style="color:var(--accent)">Ver la tienda ↗</a></p>
+  <details class="card" open><summary>Negocio y WhatsApp</summary><div id="general"></div></details>
+  <details class="card"><summary>Entrega, pagos y mensaje</summary><div id="orders"></div></details>
+  <details class="card"><summary>Diseño y logo</summary><div id="design"></div><label>Cambiar logo</label><input type="file" id="logoFile" accept="image/*"></details>
+  <details class="card"><summary>Categorías</summary><div id="cats"></div><div class="btns"><button id="addCat">+ Categoría</button></div></details>
+  <details class="card" open><summary>Productos</summary>
+    <label>Filtrar por categoría</label><select id="filter"></select><div id="prods"></div><div class="btns"><button id="addProd" class="main">+ Producto</button></div></details>
+  <details class="card"><summary>Carga rápida de muchos productos</summary>
+    <label>Categoría</label><select id="bulkCat"></select>
+    <label>Un producto por línea: nombre ; precio ; descripción</label><textarea id="bulk" rows="7" placeholder="Lomito completo ; 9500 ; Con jamón, queso y huevo"></textarea>
+    <div class="btns"><button id="bulkAdd">Agregar lista</button></div></details>
+  <details class="card"><summary>Copia de seguridad</summary><div class="btns"><button id="export">Descargar copia</button></div><label>Restaurar copia</label><input type="file" id="import" accept=".json"></details>
+  <button id="save" class="main">Guardar cambios</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+let D,pass="",dirty=false;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const touch=()=>{dirty=true};
+async function api(path,body){
+  const r=await fetch(path,{method:"POST",headers:{"x-pass":encodeURIComponent(pass),"content-type":"application/json"},body:JSON.stringify(body||{})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error);return j;
+}
+function field(obj,key,label,type="text"){
+  const box=el("div"),i=el(type==="area"?"textarea":"input");
+  if(type==="check"){const l=el("label","chk");i.type="checkbox";i.checked=!!obj[key];i.onchange=()=>{obj[key]=i.checked;touch()};l.append(i,label);box.append(l);return box}
+  if(type!=="area")i.type=type;
+  i.value=obj[key]??"";i.oninput=()=>{obj[key]=type==="number"?Number(i.value)||0:i.value;touch()};
+  box.append(el("label",null,label),i);return box;
+}
+const btn=(text,fn,cls)=>{const b=el("button",cls,text);b.onclick=fn;return b};
+const move=(arr,x,d)=>{const i=arr.indexOf(x),j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];touch();render()};
+const remove=(arr,x)=>{arr.splice(arr.indexOf(x),1);touch();render()};
+function upload(file,max){
+  return new Promise((ok,bad)=>{const img=new Image();img.onload=async()=>{
+    const k=Math.min(1,max/Math.max(img.width,img.height)),c=el("canvas");c.width=img.width*k;c.height=img.height*k;
+    const x=c.getContext("2d");x.fillStyle="#14100e";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(img.src);
+    try{ok((await api("/api/img",{data:c.toDataURL("image/jpeg",.85)})).url)}catch(e){bad(e)}};
+    img.onerror=()=>bad(new Error("No se pudo leer la imagen"));img.src=URL.createObjectURL(file)});
+}
+function options(sel,list){const v=sel.value;sel.replaceChildren(...list.map(c=>{const o=el("option",null,c.name);o.value=c.id;return o}));if(list.some(c=>c.id===v))sel.value=v}
+function render(){
+  $("general").replaceChildren(field(D,"name","Nombre del local"),field(D,"slogan","Frase"),field(D,"whatsapp","WhatsApp (con código de país, ej: 549351...)","tel"),field(D,"address","Dirección del local"),field(D,"hours","Horarios"),field(D,"notice","Aviso o promo destacada"),field(D,"open","Local abierto (tomar pedidos)","check"),field(D,"closedText","Texto cuando está cerrado"));
+  $("orders").replaceChildren(field(D,"delivery","Ofrecer delivery","check"),field(D,"pickup","Ofrecer retiro en el local","check"),field(D,"deliveryCost","Costo de envío","number"),field(D,"showDeliveryCost","Mostrar el envío en la página","check"),field(D,"payments","Formas de pago (separadas por coma)"),field(D,"msgStart","Inicio del mensaje de WhatsApp","area"),field(D,"msgEnd","Final del mensaje","area"));
+  $("design").replaceChildren(field(D,"accent","Color principal","color"),field(D,"accent2","Color secundario","color"),field(D,"bg","Color de fondo (usar oscuro)","color"));
+  $("cats").replaceChildren(...D.categories.map(c=>{
+    const box=el("div","prod"),g=el("div","two"),b=el("div","btns");
+    const name=field(c,"name","Nombre");name.onchange=render;g.append(name,field(c,"icon","Emoji"));
+    b.append(btn("↑",()=>move(D.categories,c,-1)),btn("↓",()=>move(D.categories,c,1)),btn("Borrar",()=>{
+      if(D.products.some(p=>p.cat===c.id))return alert("Primero mové o borrá sus productos.");remove(D.categories,c)},"red"));
+    box.append(g,b);return box}));
+  options($("filter"),[{id:"",name:"Todas"},...D.categories]);options($("bulkCat"),D.categories);
+  const f=$("filter").value;
+  $("prods").replaceChildren(...D.products.filter(p=>!f||p.cat===f).map(p=>{
+    const box=el("div","prod"),g=el("div","two"),b=el("div","btns");
+    const sel=el("select");options(sel,D.categories);sel.value=p.cat;sel.onchange=()=>{p.cat=sel.value;touch()};
+    const cw=el("div");cw.append(el("label",null,"Categoría"),sel);
+    g.append(field(p,"price","Precio (0 = Consultar)","number"),cw);
+    const file=el("input");file.type="file";file.accept="image/*";
+    file.onchange=async()=>{try{p.img=await upload(file.files[0],600);touch();render()}catch(e){alert(e.message)}};
+    box.append(field(p,"name","Nombre"),g,field(p,"desc","Descripción"),el("label",null,"Foto"));
+    if(p.img){const im=el("img");im.src=p.img;box.append(im)}
+    box.append(file,field(p,"on","Disponible","check"));
+    b.append(btn("↑",()=>move(D.products,p,-1)),btn("↓",()=>move(D.products,p,1)));
+    if(p.img)b.append(btn("Quitar foto",()=>{p.img="";touch();render()}));
+    b.append(btn("Borrar",()=>{if(confirm("¿Borrar "+(p.name||"este producto")+"?"))remove(D.products,p)},"red"));
+    box.append(b);return box}));
+}
+$("form").onsubmit=async e=>{e.preventDefault();pass=$("pass").value;
+  try{await api("/api/login");D=await (await fetch("/api/data")).json();$("login").classList.add("hide");$("panel").classList.remove("hide");render()}catch(x){alert(x.message)}};
+$("filter").onchange=render;
+$("addCat").onclick=()=>{D.categories.push({id:uid(),name:"Nueva categoría",icon:"🍽️"});touch();render()};
+$("addProd").onclick=()=>{if(!D.categories.length)return alert("Creá una categoría primero.");
+  D.products.push({id:uid(),cat:$("filter").value||D.categories[0].id,name:"",desc:"",price:0,img:"",on:true});touch();render();$("prods").lastChild.scrollIntoView()};
+$("bulkAdd").onclick=()=>{const cat=$("bulkCat").value;if(!cat)return alert("Creá una categoría primero.");
+  let n=0;$("bulk").value.split("\n").forEach(line=>{const [name,price="",...d]=line.split(";").map(s=>s.trim());if(!name)return;
+    D.products.push({id:uid(),cat,name,desc:d.join("; "),price:Number(price.replace(/[$.\s]/g,"").replace(",","."))||0,img:"",on:true});n++});
+  $("bulk").value="";touch();render();alert(n+" productos agregados. Tocá Guardar cambios.")};
+$("logoFile").onchange=async e=>{try{D.logo=await upload(e.target.files[0],800);touch();alert("Logo cargado. Tocá Guardar cambios.")}catch(x){alert(x.message)}};
+$("export").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:"application/json"}));a.download="copia-oakys.json";a.click()};
+$("import").onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(!j.products||!j.categories)throw 0;D=j;touch();render();alert("Copia cargada. Tocá Guardar cambios.")}catch{alert("Archivo inválido")}};
+$("save").onclick=async()=>{try{await api("/api/data",D);dirty=false;alert("Guardado ✔")}catch(e){alert(e.message)}};
+onbeforeunload=()=>dirty||undefined;
+</script></body></html>

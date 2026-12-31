@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lomitería Oaky's — Menú y pedidos</title><link rel="icon" href="/logo.png">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+<style>
+header{text-align:center;padding:30px 16px 22px;background:radial-gradient(ellipse at top,color-mix(in srgb,var(--accent2) 55%,transparent),transparent 70%)}
+header img{width:150px;height:150px;border-radius:50%;box-shadow:0 0 0 5px var(--accent),0 12px 40px #000a}
+h1{font-size:2.3rem;margin-top:16px}
+.sub{color:var(--mut)}
+.pill{display:inline-block;margin-top:10px;padding:4px 14px;border-radius:999px;font-weight:800;font-size:.85rem;background:#1f6b36}
+.pill.off{background:var(--accent2)}
+#notice{background:var(--accent);color:#1c1200;font-weight:800;text-align:center;padding:10px 14px;border-radius:14px;margin-bottom:10px}
+nav{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;gap:8px;overflow-x:auto}
+nav button{white-space:nowrap}
+section{scroll-margin-top:70px}
+h2{font-size:1.6rem;margin:22px 0 12px;color:var(--accent)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.item{display:flex;gap:12px;align-items:center}
+.ph{width:88px;height:88px;border-radius:14px;object-fit:cover;background:#0d0a09;display:grid;place-items:center;font-size:2.4rem;flex:none}
+.info{flex:1;min-width:0}
+.info p{color:var(--mut);font-size:.85rem}
+.price{font-weight:800;color:var(--accent);font-size:1.1rem}
+.add{width:42px;height:42px;padding:0;font-size:1.4rem;flex:none}
+#bar{position:fixed;left:16px;right:16px;bottom:16px;max-width:868px;margin:auto;padding:16px;font-size:1.05rem;box-shadow:0 8px 30px #000b}
+#modal{position:fixed;inset:0;background:#000b;z-index:5;display:flex;align-items:flex-end;justify-content:center}
+#sheet{background:var(--card);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:8px;flex:none}.qty button{width:34px;height:34px;padding:0}
+footer{text-align:center;color:var(--mut);padding:40px 16px 110px;font-size:.85rem}
+footer a{color:var(--mut)}
+</style></head><body>
+<header><img id="logo" src="/logo.png" alt="Logo"><h1 id="name"></h1><div class="sub" id="slogan"></div><div class="pill" id="state"></div></header>
+<main class="wrap"><div id="notice" class="hide"></div><nav id="nav"></nav><div id="menu">Cargando…</div></main>
+<footer><div id="extra"></div><a href="/admin.html">Administrar</a></footer>
+<button id="bar" class="main hide"></button>
+<div id="modal" class="hide"><div id="sheet">
+  <h2 style="margin-top:0">Tu pedido</h2><div id="lines"></div>
+  <label>¿Cómo lo recibís?</label><select id="mode"></select>
+  <div id="addrBox"><label>Dirección</label><input id="addr"></div>
+  <label>Nombre</label><input id="who">
+  <label>Forma de pago</label><select id="pay"></select>
+  <label>Aclaraciones</label><textarea id="note" rows="2" placeholder="Sin mayonesa, etc."></textarea>
+  <h3 id="total" style="margin:14px 0"></h3>
+  <button id="send" class="main" style="width:100%">Enviar pedido por WhatsApp</button>
+  <button id="close" style="width:100%;margin-top:8px">Seguir comprando</button>
+</div></div>
+<script>
+const $=id=>document.getElementById(id);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+const money=n=>"$"+Number(n).toLocaleString("es-AR");
+let D,cart={};
+try{cart=JSON.parse(localStorage.getItem("cart"))||{}}catch{}
+const items=()=>Object.entries(cart).map(([id,q])=>({p:D.products.find(p=>p.id===id&&p.on),q})).filter(x=>x.p);
+const sum=()=>items().reduce((s,x)=>s+x.p.price*x.q,0);
+const ship=()=>$("mode").value==="Delivery"?Number(D.deliveryCost)||0:0;
+function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<1)delete cart[id];try{localStorage.setItem("cart",JSON.stringify(cart))}catch{}draw()}
+function draw(){
+  const list=items(),n=list.reduce((s,x)=>s+x.q,0);
+  $("bar").classList.toggle("hide",!n);
+  $("bar").textContent=`Ver pedido (${n})`+(sum()?` · ${money(sum())}`:"");
+  $("lines").replaceChildren(...list.map(({p,q})=>{
+    const r=el("div","row"),c=el("div","qty"),a=el("button",null,"−"),b=el("button",null,"+");
+    a.onclick=()=>change(p.id,-1);b.onclick=()=>change(p.id,1);
+    c.append(a,el("b",null,q),b);r.append(el("span",null,p.name+(p.price?" · "+money(p.price*q):"")),c);return r}));
+  if(!n)$("modal").classList.add("hide");
+  $("addrBox").classList.toggle("hide",$("mode").value!=="Delivery");
+  const pending=list.some(x=>!x.p.price),t=sum()+(D.showDeliveryCost?ship():0);
+  $("total").textContent=(t?"Total: "+money(t):"")+(pending?" (hay precios a confirmar)":"")+(D.showDeliveryCost&&ship()?` · incluye envío ${money(ship())}`:"");
+}
+function render(){
+  const s=document.documentElement.style;
+  s.setProperty("--accent",D.accent);s.setProperty("--accent2",D.accent2);s.setProperty("--bg",D.bg);
+  $("logo").src=D.logo;$("name").textContent=D.name;$("slogan").textContent=D.slogan;document.title=D.name+" — Menú y pedidos";
+  $("state").textContent=D.open?"● Abierto":D.closedText;$("state").classList.toggle("off",!D.open);
+  $("notice").textContent=D.notice;$("notice").classList.toggle("hide",!D.notice);
+  $("extra").textContent=[D.address,D.hours].filter(Boolean).join(" · ");
+  const cats=D.categories.filter(c=>D.products.some(p=>p.cat===c.id&&p.on));
+  $("nav").replaceChildren(...cats.map(c=>{const b=el("button",null,c.icon+" "+c.name);b.onclick=()=>$("c-"+c.id).scrollIntoView({behavior:"smooth"});return b}));
+  $("menu").replaceChildren(...cats.map(c=>{
+    const sec=el("section"),g=el("div","grid");sec.id="c-"+c.id;sec.append(el("h2",null,c.name),g);
+    D.products.filter(p=>p.cat===c.id&&p.on).forEach(p=>{
+      const card=el("div","card item"),info=el("div","info"),add=el("button","main add","+");
+      const ph=p.img?el("img","ph"):el("div","ph",c.icon);if(p.img){ph.src=p.img;ph.alt=p.name;ph.loading="lazy"}
+      info.append(el("h3",null,p.name),el("p",null,p.desc),el("div","price",p.price?money(p.price):"Consultar"));
+      add.setAttribute("aria-label","Agregar "+p.name);add.disabled=!D.open;add.onclick=()=>change(p.id,1);
+      card.append(ph,info,add);g.append(card)});
+    return sec}));
+  const modes=[D.delivery&&"Delivery",D.pickup&&"Retiro en el local"].filter(Boolean);
+  $("mode").replaceChildren(...modes.map(m=>el("option",null,m)));
+  $("pay").replaceChildren(...D.payments.split(",").map(x=>x.trim()).filter(Boolean).map(m=>el("option",null,m)));
+  draw();
+}
+$("bar").onclick=()=>$("modal").classList.remove("hide");
+$("close").onclick=()=>$("modal").classList.add("hide");
+$("mode").onchange=draw;
+$("send").onclick=()=>{
+  if(!D.open)return alert(D.closedText);
+  const list=items(),pending=list.some(x=>!x.p.price),mode=$("mode").value,t=sum()+ship();
+  const L=[D.msgStart,"",...list.map(({p,q})=>`• ${q} x ${p.name}`+(p.price?` — ${money(p.price*q)}`:" — a confirmar")),""];
+  if(mode)L.push("Entrega: "+mode);
+  if(mode==="Delivery"&&$("addr").value.trim())L.push("Dirección: "+$("addr").value.trim());
+  if($("who").value.trim())L.push("Nombre: "+$("who").value.trim());
+  if($("pay").value)L.push("Pago: "+$("pay").value);
+  if($("note").value.trim())L.push("Aclaraciones: "+$("note").value.trim());
+  if(ship())L.push("Envío: "+money(ship()));
+  if(t)L.push(`*Total: ${money(t)}${pending?" + productos a confirmar":""}*`);
+  L.push("",D.msgEnd);
+  location.href=`https://wa.me/${D.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(L.join("\n"))}`;
+};
+fetch("/api/data").then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>$("menu").textContent="No se pudo cargar el menú. Recargá la página.");
+</script></body></html>
