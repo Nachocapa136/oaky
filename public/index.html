@@ -28,11 +28,12 @@ h2{font-size:1.6rem;margin:22px 0 12px;color:var(--accent)}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .qty{display:flex;align-items:center;gap:8px;flex:none}.qty button{width:34px;height:34px;padding:0}
 #modes{display:flex;gap:8px}.opt{flex:1;display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;color:var(--text)}.opt input{width:auto;accent-color:var(--accent)}.opt:has(:checked){border-color:var(--accent)}
+#social{display:flex;gap:10px;justify-content:center;margin-bottom:16px}footer a.social{color:var(--text);text-decoration:none;font-weight:800;font-size:1rem;border:1px solid var(--accent);border-radius:999px;padding:10px 20px}
 footer{text-align:center;color:var(--mut);padding:40px 16px 110px;font-size:.85rem}
 </style></head><body>
-<header><img id="logo" src="/logo.png" alt="Logo"><h1 id="name"></h1><div class="sub" id="slogan"></div><div class="pill" id="state"></div></header>
+<header><img id="logo" src="/logo.png" alt="Logo"><h1 id="name"></h1><div class="sub" id="times" style="white-space:pre-line"></div><div class="pill" id="state"></div></header>
 <main class="wrap"><div id="notice" class="hide"></div><nav id="nav"></nav><div id="menu">Cargando…</div></main>
-<footer><div id="extra"></div></footer>
+<footer><div id="social"></div><div id="extra"></div></footer>
 <button id="bar" class="main hide"></button>
 <div id="modal" class="hide"><div id="sheet">
   <h2 style="margin-top:0">Tu pedido</h2><div id="lines"></div>
@@ -107,10 +108,14 @@ function render(){
   const st=status();last=JSON.stringify(st);
   const s=document.documentElement.style;
   s.setProperty("--accent",D.accent);s.setProperty("--accent2",D.accent2);s.setProperty("--bg",D.bg);
-  $("logo").src=D.logo;$("name").textContent=D.name;$("slogan").textContent=D.slogan;document.title=D.name+" — Menú y pedidos";
+  $("logo").src=D.logo;$("name").textContent=D.name;document.title=D.name+" — Menú y pedidos";
   $("state").textContent=st.open?(D.delivery&&!st.delivery?"● Abierto · Solo retiro":"● Abierto"):D.closedText;$("state").classList.toggle("off",!st.open);
   $("notice").textContent=D.notice;$("notice").classList.toggle("hide",!D.notice);
-  $("extra").textContent=[D.address,D.hours||(D.autoSchedule?schedule():"")].filter(Boolean).join(" · ");
+  $("extra").textContent=[D.address,D.slogan].filter(Boolean).join(" · ");
+  const ig=String(D.instagram||"").trim().replace(/^.*instagram\.com\//i,"").replace(/^@/,"").split(/[/?]/)[0];
+  const link=(text,href)=>{const a=el("a","social",text);a.href=href;a.target="_blank";a.rel="noopener";return a};
+  $("social").replaceChildren(...[link("💬 WhatsApp","https://api.whatsapp.com/send?phone="+D.whatsapp.replace(/\D/g,"")),ig&&link("📸 Instagram","https://www.instagram.com/"+encodeURIComponent(ig)+"/")].filter(Boolean));
+  $("times").textContent=D.hours||(D.autoSchedule?schedule().replaceAll(" · ","\n"):"");
   const cats=D.categories.filter(c=>D.products.some(p=>p.cat===c.id&&p.on));
   $("nav").replaceChildren(...cats.map(c=>{const b=el("button",null,c.icon+" "+c.name);b.onclick=()=>$("c-"+c.id).scrollIntoView({behavior:"smooth"});return b}));
   $("menu").replaceChildren(...cats.map(c=>{

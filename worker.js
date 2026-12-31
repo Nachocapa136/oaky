@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 
 const DEFAULTS = {
   name: "Lomitería Oaky's", slogan: "Sabor casero en cada bocado", whatsapp: "5493513944337",
-  address: "", hours: "", notice: "",
+  instagram: "", address: "", hours: "", notice: "",
   autoSchedule: true, openTime: "20:30", closeTime: "01:30", deliveryUntil: "01:00", closedDays: [2], // 0 = domingo, 2 = martes
   open: true, closedText: "Ahora estamos cerrados",
   accent: "#ffb400", accent2: "#e5391f", bg: "#14100e",

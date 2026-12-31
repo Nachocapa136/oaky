@@ -62,7 +62,7 @@ function upload(file,max){
 }
 function options(sel,list){const v=sel.value;sel.replaceChildren(...list.map(c=>{const o=el("option",null,c.name);o.value=c.id;return o}));if(list.some(c=>c.id===v))sel.value=v}
 function render(){
-  $("general").replaceChildren(field(D,"name","Nombre del local"),field(D,"slogan","Frase"),field(D,"whatsapp","WhatsApp (con código de país, ej: 549351...)","tel"),field(D,"address","Dirección del local"),field(D,"hours","Texto de horarios (vacío = automático)"),field(D,"notice","Aviso o promo destacada"),field(D,"closedText","Texto cuando está cerrado"));
+  $("general").replaceChildren(field(D,"name","Nombre del local"),field(D,"slogan","Frase"),field(D,"whatsapp","WhatsApp (con código de país, ej: 549351...)","tel"),field(D,"instagram","Instagram (usuario o enlace)"),field(D,"address","Dirección del local"),field(D,"hours","Texto de horarios (vacío = automático)"),field(D,"notice","Aviso o promo destacada"),field(D,"closedText","Texto cuando está cerrado"));
   const days=el("div","btns");
   ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"].forEach((name,n)=>{const l=el("label","chk"),i=el("input");i.type="checkbox";i.checked=D.closedDays.includes(n);
     i.onchange=()=>{D.closedDays=i.checked?[...D.closedDays,n]:D.closedDays.filter(x=>x!==n);touch()};l.append(i,name);days.append(l)});
