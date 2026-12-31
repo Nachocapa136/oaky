@@ -66,8 +66,12 @@ function render(){
   const days=el("div","btns");
   ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"].forEach((name,n)=>{const l=el("label","chk"),i=el("input");i.type="checkbox";i.checked=D.closedDays.includes(n);
     i.onchange=()=>{D.closedDays=i.checked?[...D.closedDays,n]:D.closedDays.filter(x=>x!==n);touch()};l.append(i,name);days.append(l)});
-  $("times").replaceChildren(field(D,"open","Tomar pedidos (destildá para cerrar ya mismo)","check"),field(D,"delivery","Delivery habilitado","check"),
-    field(D,"autoSchedule","Abrir y cerrar solo según el horario (hora de Córdoba)","check"),
+  // Elegir abierto o cerrado a mano apaga el horario automático, y viceversa
+  const manual=el("div","btns"),auto=field(D,"autoSchedule","Abrir y cerrar solo según el horario (hora de Córdoba)","check"),autoBox=auto.querySelector("input");
+  const radios=[["Local abierto",true],["Local cerrado",false]].map(([name,value])=>{const l=el("label","chk"),i=el("input");i.type="radio";i.name="estado";i.checked=!D.autoSchedule&&!!D.open===value;
+    i.onchange=()=>{D.open=value;D.autoSchedule=false;autoBox.checked=false;touch()};l.append(i,name);manual.append(l);return i});
+  autoBox.onchange=()=>{D.autoSchedule=autoBox.checked;radios.forEach(r=>r.checked=!D.autoSchedule&&r===radios[D.open?0:1]);touch()};
+  $("times").replaceChildren(field(D,"delivery","Delivery habilitado","check"),manual,auto,
     field(D,"openTime","Abre","time"),field(D,"closeTime","Cierra","time"),field(D,"deliveryUntil","Delivery hasta","time"),el("label",null,"Días cerrado"),days);
   $("orders").replaceChildren(field(D,"pickup","Ofrecer retiro en el local","check"),field(D,"deliveryCost","Costo de envío","number"),field(D,"showDeliveryCost","Mostrar el envío en la página","check"),field(D,"payments","Formas de pago (separadas por coma)"),field(D,"msgStart","Inicio del mensaje de WhatsApp","area"),field(D,"msgEnd","Final del mensaje","area"));
   $("design").replaceChildren(field(D,"accent","Color principal","color"),field(D,"accent2","Color secundario","color"),field(D,"bg","Color de fondo (usar oscuro)","color"));

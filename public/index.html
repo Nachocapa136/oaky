@@ -84,7 +84,7 @@ function shift(from,to){
 }
 function status(){
   if(!D.autoSchedule)return {open:!!D.open,delivery:!!D.delivery};
-  const d=shift(D.openTime,D.closeTime),open=!!D.open&&d>=0&&!D.closedDays.includes(d);
+  const d=shift(D.openTime,D.closeTime),open=d>=0&&!D.closedDays.includes(d);
   return {open,delivery:!!D.delivery&&open&&shift(D.openTime,D.deliveryUntil||D.closeTime)>=0};
 }
 const schedule=()=>`Atención de ${D.openTime} a ${D.closeTime} · Delivery hasta las ${D.deliveryUntil}`+(D.closedDays.length?` · Cerrado: ${D.closedDays.map(d=>DAYS[d]).join(", ")}`:"");
