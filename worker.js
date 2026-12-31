@@ -6,7 +6,7 @@ const DEFAULTS = {
   accent: "#ffb400", accent2: "#e5391f", bg: "#14100e",
   delivery: true, pickup: true, deliveryCost: 0, showDeliveryCost: false,
   payments: "Efectivo, Transferencia",
-  msgStart: "¡Hola Oaky's! 👋 Quiero hacer este pedido:", msgEnd: "¡Muchas gracias!",
+  msgStart: "¡Hola Oaky's! Quiero hacer este pedido:", msgEnd: "¡Muchas gracias!",
   logo: "/logo.png",
   categories: [
     { id: "lomitos", name: "Lomitos", icon: "🥪" },

@@ -109,7 +109,7 @@ $("send").onclick=()=>{
   if(ship())L.push("Envío: "+money(ship()));
   if(t)L.push(`*Total: ${money(t)}${pending?" + productos a confirmar":""}*`);
   L.push("",D.msgEnd);
-  location.href=`https://wa.me/${D.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(L.join("\n"))}`;
+  location.href=`https://api.whatsapp.com/send?phone=${D.whatsapp.replace(/\D/g,"")}&text=${encodeURIComponent(L.join("\n"))}`;
 };
 fetch("/api/data").then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>$("menu").textContent="No se pudo cargar el menú. Recargá la página.");
 </script></body></html>
