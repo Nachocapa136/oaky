@@ -27,17 +27,17 @@ h2{font-size:1.6rem;margin:22px 0 12px;color:var(--accent)}
 #sheet{background:var(--card);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
 .qty{display:flex;align-items:center;gap:8px;flex:none}.qty button{width:34px;height:34px;padding:0}
+#modes{display:flex;gap:8px}.opt{flex:1;display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;color:var(--text)}.opt input{width:auto;accent-color:var(--accent)}.opt:has(:checked){border-color:var(--accent)}
 footer{text-align:center;color:var(--mut);padding:40px 16px 110px;font-size:.85rem}
-footer a{color:var(--mut)}
 </style></head><body>
 <header><img id="logo" src="/logo.png" alt="Logo"><h1 id="name"></h1><div class="sub" id="slogan"></div><div class="pill" id="state"></div></header>
 <main class="wrap"><div id="notice" class="hide"></div><nav id="nav"></nav><div id="menu">Cargando…</div></main>
-<footer><div id="extra"></div><a href="/admin.html">Administrar</a></footer>
+<footer><div id="extra"></div></footer>
 <button id="bar" class="main hide"></button>
 <div id="modal" class="hide"><div id="sheet">
   <h2 style="margin-top:0">Tu pedido</h2><div id="lines"></div>
-  <label>¿Cómo lo recibís?</label><select id="mode"></select>
-  <div id="addrBox"><label>Dirección</label><input id="addr"></div>
+  <label>¿Cómo lo recibís?</label><div id="modes"></div>
+  <div id="addrBox"><label>Dirección</label><input id="addr" autocomplete="street-address"></div>
   <label>Nombre</label><input id="who">
   <label>Forma de pago</label><select id="pay"></select>
   <label>Aclaraciones</label><textarea id="note" rows="2" placeholder="Sin mayonesa, etc."></textarea>
@@ -53,7 +53,9 @@ let D,cart={};
 try{cart=JSON.parse(localStorage.getItem("cart"))||{}}catch{}
 const items=()=>Object.entries(cart).map(([id,q])=>({p:D.products.find(p=>p.id===id&&p.on),q})).filter(x=>x.p);
 const sum=()=>items().reduce((s,x)=>s+x.p.price*x.q,0);
-const ship=()=>$("mode").value==="Delivery"?Number(D.deliveryCost)||0:0;
+const mode=()=>document.querySelector("input[name=mode]:checked")?.value||"";
+const pick=v=>{const r=document.querySelector(`input[value="${v}"]`);if(r)r.checked=true};
+const ship=()=>mode()==="Delivery"?Number(D.deliveryCost)||0:0;
 function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<1)delete cart[id];try{localStorage.setItem("cart",JSON.stringify(cart))}catch{}draw()}
 function draw(){
   const list=items(),n=list.reduce((s,x)=>s+x.q,0);
@@ -64,7 +66,7 @@ function draw(){
     a.onclick=()=>change(p.id,-1);b.onclick=()=>change(p.id,1);
     c.append(a,el("b",null,q),b);r.append(el("span",null,p.name+(p.price?" · "+money(p.price*q):"")),c);return r}));
   if(!n)$("modal").classList.add("hide");
-  $("addrBox").classList.toggle("hide",$("mode").value!=="Delivery");
+  $("addrBox").classList.toggle("hide",!D.delivery);
   const pending=list.some(x=>!x.p.price),t=sum()+(D.showDeliveryCost?ship():0);
   $("total").textContent=(t?"Total: "+money(t):"")+(pending?" (hay precios a confirmar)":"")+(D.showDeliveryCost&&ship()?` · incluye envío ${money(ship())}`:"");
 }
@@ -86,20 +88,21 @@ function render(){
       add.setAttribute("aria-label","Agregar "+p.name);add.disabled=!D.open;add.onclick=()=>change(p.id,1);
       card.append(ph,info,add);g.append(card)});
     return sec}));
-  const modes=[D.delivery&&"Delivery",D.pickup&&"Retiro en el local"].filter(Boolean);
-  $("mode").replaceChildren(...modes.map(m=>el("option",null,m)));
+  const modes=[D.pickup&&"Retiro en el local",D.delivery&&"Delivery"].filter(Boolean);
+  $("modes").replaceChildren(...modes.map((m,i)=>{const l=el("label","opt"),r=el("input");r.type="radio";r.name="mode";r.value=m;r.checked=!i;
+    r.onchange=()=>{if(m!=="Delivery")$("addr").value="";draw()};l.append(r,m);return l}));
   $("pay").replaceChildren(...D.payments.split(",").map(x=>x.trim()).filter(Boolean).map(m=>el("option",null,m)));
   draw();
 }
 $("bar").onclick=()=>$("modal").classList.remove("hide");
 $("close").onclick=()=>$("modal").classList.add("hide");
-$("mode").onchange=draw;
+$("addr").oninput=()=>{if($("addr").value.trim()){pick("Delivery");draw()}};
 $("send").onclick=()=>{
   if(!D.open)return alert(D.closedText);
-  const list=items(),pending=list.some(x=>!x.p.price),mode=$("mode").value,t=sum()+ship();
+  const list=items(),pending=list.some(x=>!x.p.price),m=mode(),t=sum()+ship();
   const L=[D.msgStart,"",...list.map(({p,q})=>`• ${q} x ${p.name}`+(p.price?` — ${money(p.price*q)}`:" — a confirmar")),""];
-  if(mode)L.push("Entrega: "+mode);
-  if(mode==="Delivery"&&$("addr").value.trim())L.push("Dirección: "+$("addr").value.trim());
+  if(m)L.push("Entrega: "+m);
+  if(m==="Delivery"&&$("addr").value.trim())L.push("Dirección: "+$("addr").value.trim());
   if($("who").value.trim())L.push("Nombre: "+$("who").value.trim());
   if($("pay").value)L.push("Pago: "+$("pay").value);
   if($("note").value.trim())L.push("Aclaraciones: "+$("note").value.trim());

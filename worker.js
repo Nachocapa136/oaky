@@ -1,7 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 
 const DEFAULTS = {
-  name: "Lomitería Oaky's", slogan: "Lomitos, hamburguesas y más", whatsapp: "5493513944337",
+  name: "Lomitería Oaky's", slogan: "Sabor casero en cada bocado", whatsapp: "5493513944337",
   address: "", hours: "", notice: "", open: true, closedText: "Ahora estamos cerrados",
   accent: "#ffb400", accent2: "#e5391f", bg: "#14100e",
   delivery: true, pickup: true, deliveryCost: 0, showDeliveryCost: false,
@@ -11,12 +11,20 @@ const DEFAULTS = {
   categories: [
     { id: "lomitos", name: "Lomitos", icon: "🥪" },
     { id: "hamburguesas", name: "Hamburguesas", icon: "🍔" },
-    { id: "pizzas", name: "Pizzas", icon: "🍕" },
-    { id: "bebidas", name: "Bebidas", icon: "🥤" }
+    { id: "papas", name: "Papas", icon: "🍟" },
+    { id: "adicionales", name: "Adicionales", icon: "➕" }
   ],
   products: [
-    { id: "e1", cat: "lomitos", name: "Lomito (ejemplo)", desc: "Editalo desde el panel", price: 0, img: "", on: true },
-    { id: "e2", cat: "hamburguesas", name: "Hamburguesa (ejemplo)", desc: "Editala desde el panel", price: 0, img: "", on: true }
+    {"id": "p1", "cat": "lomitos", "name": "Lomo super", "desc": "Lomo super + papas · 30 cm. Mayonesa y salsa golf, lechuga y tomate, queso, jamón, huevo y chimi.", "price": 18000, "img": "/fotos/super.jpg", "on": true},
+    {"id": "p2", "cat": "lomitos", "name": "Lomo tradicional", "desc": "Lomo tradicional + papas. Mayonesa y salsa golf, lechuga y tomate, queso, huevo y chimi.", "price": 16000, "img": "/fotos/tradicional.jpg", "on": true},
+    {"id": "p3", "cat": "lomitos", "name": "Lomo cheddar bacon", "desc": "Aderezos, lechuga y tomate, cheddar, jamón, huevo, bacon ahumado y chimi.", "price": 20000, "img": "/fotos/cheddar.jpg", "on": true},
+    {"id": "p4", "cat": "lomitos", "name": "Lomo Mexicano", "desc": "Mayonesa, lechuga y tomate, queso pategrás, jamón, cebolla morada, salsa picante, ajíes y morrón.", "price": 20000, "img": "/fotos/mexicano.jpg", "on": true},
+    {"id": "p7", "cat": "lomitos", "name": "Lomo vegetariano", "desc": "Lomo vegetariano de 30 cm con papas. Aderezo, huevo, queso, chimi y cebollita morada.", "price": 12000, "img": "/fotos/vegetariano.jpg", "on": true},
+    {"id": "p6", "cat": "hamburguesas", "name": "Hamburguesa gourmet + papas", "desc": "Pan brioche, mayonesa, ketchup, lechuga y tomate. Doble carne y cheddar. Opcional: cebolla morada.", "price": 12000, "img": "/fotos/hamburguesa.jpg", "on": true},
+    {"id": "a1", "cat": "adicionales", "name": "Adicional bacon (hamburguesa)", "desc": "", "price": 1500, "img": "", "on": true},
+    {"id": "a2", "cat": "adicionales", "name": "Adicional huevo (hamburguesa)", "desc": "", "price": 1500, "img": "", "on": true},
+    {"id": "a3", "cat": "adicionales", "name": "Adicional doble cheddar (hamburguesa)", "desc": "", "price": 1500, "img": "", "on": true},
+    {"id": "p5", "cat": "papas", "name": "Papas con cheddar bacon y cebollita", "desc": "Papas con cheddar y bacon. Podés agregarle cebolla de verdeo también.", "price": 9000, "img": "/fotos/papas.jpg", "on": true}
   ]
 };
 
