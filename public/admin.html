@@ -19,6 +19,7 @@ input[type=color]{height:44px;padding:4px}
 <div id="panel" class="hide">
   <p><a href="/" target="_blank" style="color:var(--accent)">Ver la tienda ↗</a></p>
   <details class="card" open><summary>Negocio y WhatsApp</summary><div id="general"></div></details>
+  <details class="card" open><summary>Horarios y estado del delivery</summary><div id="times"></div></details>
   <details class="card"><summary>Entrega, pagos y mensaje</summary><div id="orders"></div></details>
   <details class="card"><summary>Diseño y logo</summary><div id="design"></div><label>Cambiar logo</label><input type="file" id="logoFile" accept="image/*"></details>
   <details class="card"><summary>Categorías</summary><div id="cats"></div><div class="btns"><button id="addCat">+ Categoría</button></div></details>
@@ -61,8 +62,14 @@ function upload(file,max){
 }
 function options(sel,list){const v=sel.value;sel.replaceChildren(...list.map(c=>{const o=el("option",null,c.name);o.value=c.id;return o}));if(list.some(c=>c.id===v))sel.value=v}
 function render(){
-  $("general").replaceChildren(field(D,"name","Nombre del local"),field(D,"slogan","Frase"),field(D,"whatsapp","WhatsApp (con código de país, ej: 549351...)","tel"),field(D,"address","Dirección del local"),field(D,"hours","Horarios"),field(D,"notice","Aviso o promo destacada"),field(D,"open","Local abierto (tomar pedidos)","check"),field(D,"closedText","Texto cuando está cerrado"));
-  $("orders").replaceChildren(field(D,"delivery","Ofrecer delivery","check"),field(D,"pickup","Ofrecer retiro en el local","check"),field(D,"deliveryCost","Costo de envío","number"),field(D,"showDeliveryCost","Mostrar el envío en la página","check"),field(D,"payments","Formas de pago (separadas por coma)"),field(D,"msgStart","Inicio del mensaje de WhatsApp","area"),field(D,"msgEnd","Final del mensaje","area"));
+  $("general").replaceChildren(field(D,"name","Nombre del local"),field(D,"slogan","Frase"),field(D,"whatsapp","WhatsApp (con código de país, ej: 549351...)","tel"),field(D,"address","Dirección del local"),field(D,"hours","Texto de horarios (vacío = automático)"),field(D,"notice","Aviso o promo destacada"),field(D,"closedText","Texto cuando está cerrado"));
+  const days=el("div","btns");
+  ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"].forEach((name,n)=>{const l=el("label","chk"),i=el("input");i.type="checkbox";i.checked=D.closedDays.includes(n);
+    i.onchange=()=>{D.closedDays=i.checked?[...D.closedDays,n]:D.closedDays.filter(x=>x!==n);touch()};l.append(i,name);days.append(l)});
+  $("times").replaceChildren(field(D,"open","Tomar pedidos (destildá para cerrar ya mismo)","check"),field(D,"delivery","Delivery habilitado","check"),
+    field(D,"autoSchedule","Abrir y cerrar solo según el horario (hora de Córdoba)","check"),
+    field(D,"openTime","Abre","time"),field(D,"closeTime","Cierra","time"),field(D,"deliveryUntil","Delivery hasta","time"),el("label",null,"Días cerrado"),days);
+  $("orders").replaceChildren(field(D,"pickup","Ofrecer retiro en el local","check"),field(D,"deliveryCost","Costo de envío","number"),field(D,"showDeliveryCost","Mostrar el envío en la página","check"),field(D,"payments","Formas de pago (separadas por coma)"),field(D,"msgStart","Inicio del mensaje de WhatsApp","area"),field(D,"msgEnd","Final del mensaje","area"));
   $("design").replaceChildren(field(D,"accent","Color principal","color"),field(D,"accent2","Color secundario","color"),field(D,"bg","Color de fondo (usar oscuro)","color"));
   $("cats").replaceChildren(...D.categories.map(c=>{
     const box=el("div","prod"),g=el("div","two"),b=el("div","btns");

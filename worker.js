@@ -2,7 +2,9 @@ import { DurableObject } from "cloudflare:workers";
 
 const DEFAULTS = {
   name: "Lomitería Oaky's", slogan: "Sabor casero en cada bocado", whatsapp: "5493513944337",
-  address: "", hours: "", notice: "", open: true, closedText: "Ahora estamos cerrados",
+  address: "", hours: "", notice: "",
+  autoSchedule: true, openTime: "20:30", closeTime: "01:30", deliveryUntil: "01:00", closedDays: [2], // 0 = domingo, 2 = martes
+  open: true, closedText: "Ahora estamos cerrados",
   accent: "#ffb400", accent2: "#e5391f", bg: "#14100e",
   delivery: true, pickup: true, deliveryCost: 0, showDeliveryCost: false,
   payments: "Efectivo, Transferencia",
@@ -29,7 +31,7 @@ const DEFAULTS = {
 };
 
 export class Store extends DurableObject {
-  async getData() { return (await this.ctx.storage.get("data")) || DEFAULTS; }
+  async getData() { return { ...DEFAULTS, ...(await this.ctx.storage.get("data")) }; }
   async setData(d) { await this.ctx.storage.put("data", d); }
   async getImg(id) { return await this.ctx.storage.get("img:" + id); }
   async setImg(id, v) { await this.ctx.storage.put("img:" + id, v); }

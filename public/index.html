@@ -49,14 +49,47 @@ footer{text-align:center;color:var(--mut);padding:40px 16px 110px;font-size:.85r
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
 const money=n=>"$"+Number(n).toLocaleString("es-AR");
-let D,cart={};
-try{cart=JSON.parse(localStorage.getItem("cart"))||{}}catch{}
+// El carrito se vacía si pasó 1 hora desde que el cliente salió de la página
+const HOUR=36e5;
+let D,cart={},seen=0;
+try{const s=JSON.parse(localStorage.getItem("cart2"));localStorage.removeItem("cart");if(s){cart=s.items||{};seen=s.t}}catch{}
+function save(){seen=Date.now();try{localStorage.setItem("cart2",JSON.stringify({t:seen,items:cart}))}catch{}}
+function expire(){if(seen&&Date.now()-seen>=HOUR){cart={};seen=0;try{localStorage.removeItem("cart2")}catch{}if(D)draw()}}
+// Anota la última vez que el cliente estuvo en la página
+function stamp(){expire();if(Object.keys(cart).length)save()}
+expire();
+setInterval(()=>{if(document.visibilityState==="visible")stamp()},10000);
+document.addEventListener("visibilitychange",stamp);
+addEventListener("pageshow",expire);
 const items=()=>Object.entries(cart).map(([id,q])=>({p:D.products.find(p=>p.id===id&&p.on),q})).filter(x=>x.p);
 const sum=()=>items().reduce((s,x)=>s+x.p.price*x.q,0);
 const mode=()=>document.querySelector("input[name=mode]:checked")?.value||"";
 const pick=v=>{const r=document.querySelector(`input[value="${v}"]`);if(r)r.checked=true};
 const ship=()=>mode()==="Delivery"?Number(D.deliveryCost)||0:0;
-function change(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<1)delete cart[id];try{localStorage.setItem("cart",JSON.stringify(cart))}catch{}draw()}
+function change(id,d){expire();cart[id]=(cart[id]||0)+d;if(cart[id]<1)delete cart[id];save();draw()}
+// Horario de Córdoba, sin importar dónde esté el celular del cliente
+const DAYS=["domingo","lunes","martes","miércoles","jueves","viernes","sábado"];
+let skew=0,last="";
+function nowAR(){
+  const p=Object.fromEntries(new Intl.DateTimeFormat("en-US",{timeZone:"America/Argentina/Cordoba",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).formatToParts(new Date(Date.now()+skew)).map(x=>[x.type,x.value]));
+  return {day:["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].indexOf(p.weekday),min:Number(p.hour)*60+Number(p.minute)};
+}
+const mins=t=>{const [h,m]=String(t).split(":").map(Number);return h*60+m};
+// Devuelve el día en que empezó el turno, o -1 si la hora queda fuera del rango
+function shift(from,to){
+  const {day,min}=nowAR(),a=mins(from),b=mins(to);
+  if(a<b)return min>=a&&min<b?day:-1;
+  return min>=a?day:min<b?(day+6)%7:-1;
+}
+function status(){
+  if(!D.autoSchedule)return {open:!!D.open,delivery:!!D.delivery};
+  const d=shift(D.openTime,D.closeTime),open=!!D.open&&d>=0&&!D.closedDays.includes(d);
+  return {open,delivery:!!D.delivery&&open&&shift(D.openTime,D.deliveryUntil||D.closeTime)>=0};
+}
+const schedule=()=>`Atención de ${D.openTime} a ${D.closeTime} · Delivery hasta las ${D.deliveryUntil}`+(D.closedDays.length?` · Cerrado: ${D.closedDays.map(d=>DAYS[d]).join(", ")}`:"");
+function refresh(){if(D&&JSON.stringify(status())!==last)render()}
+setInterval(refresh,15000);
+document.addEventListener("visibilitychange",refresh);
 function draw(){
   const list=items(),n=list.reduce((s,x)=>s+x.q,0);
   $("bar").classList.toggle("hide",!n);
@@ -66,17 +99,18 @@ function draw(){
     a.onclick=()=>change(p.id,-1);b.onclick=()=>change(p.id,1);
     c.append(a,el("b",null,q),b);r.append(el("span",null,p.name+(p.price?" · "+money(p.price*q):"")),c);return r}));
   if(!n)$("modal").classList.add("hide");
-  $("addrBox").classList.toggle("hide",!D.delivery);
+  $("addrBox").classList.toggle("hide",!status().delivery);
   const pending=list.some(x=>!x.p.price),t=sum()+(D.showDeliveryCost?ship():0);
   $("total").textContent=(t?"Total: "+money(t):"")+(pending?" (hay precios a confirmar)":"")+(D.showDeliveryCost&&ship()?` · incluye envío ${money(ship())}`:"");
 }
 function render(){
+  const st=status();last=JSON.stringify(st);
   const s=document.documentElement.style;
   s.setProperty("--accent",D.accent);s.setProperty("--accent2",D.accent2);s.setProperty("--bg",D.bg);
   $("logo").src=D.logo;$("name").textContent=D.name;$("slogan").textContent=D.slogan;document.title=D.name+" — Menú y pedidos";
-  $("state").textContent=D.open?"● Abierto":D.closedText;$("state").classList.toggle("off",!D.open);
+  $("state").textContent=st.open?(D.delivery&&!st.delivery?"● Abierto · Solo retiro":"● Abierto"):D.closedText;$("state").classList.toggle("off",!st.open);
   $("notice").textContent=D.notice;$("notice").classList.toggle("hide",!D.notice);
-  $("extra").textContent=[D.address,D.hours].filter(Boolean).join(" · ");
+  $("extra").textContent=[D.address,D.hours||(D.autoSchedule?schedule():"")].filter(Boolean).join(" · ");
   const cats=D.categories.filter(c=>D.products.some(p=>p.cat===c.id&&p.on));
   $("nav").replaceChildren(...cats.map(c=>{const b=el("button",null,c.icon+" "+c.name);b.onclick=()=>$("c-"+c.id).scrollIntoView({behavior:"smooth"});return b}));
   $("menu").replaceChildren(...cats.map(c=>{
@@ -85,20 +119,22 @@ function render(){
       const card=el("div","card item"),info=el("div","info"),add=el("button","main add","+");
       const ph=p.img?el("img","ph"):el("div","ph",c.icon);if(p.img){ph.src=p.img;ph.alt=p.name;ph.loading="lazy"}
       info.append(el("h3",null,p.name),el("p",null,p.desc),el("div","price",p.price?money(p.price):"Consultar"));
-      add.setAttribute("aria-label","Agregar "+p.name);add.disabled=!D.open;add.onclick=()=>change(p.id,1);
+      add.setAttribute("aria-label","Agregar "+p.name);add.disabled=!st.open;add.onclick=()=>change(p.id,1);
       card.append(ph,info,add);g.append(card)});
     return sec}));
-  const modes=[D.pickup&&"Retiro en el local",D.delivery&&"Delivery"].filter(Boolean);
+  const modes=[D.pickup&&"Retiro en el local",st.delivery&&"Delivery"].filter(Boolean);
   $("modes").replaceChildren(...modes.map((m,i)=>{const l=el("label","opt"),r=el("input");r.type="radio";r.name="mode";r.value=m;r.checked=!i;
     r.onchange=()=>{if(m!=="Delivery")$("addr").value="";draw()};l.append(r,m);return l}));
   $("pay").replaceChildren(...D.payments.split(",").map(x=>x.trim()).filter(Boolean).map(m=>el("option",null,m)));
+  if(!st.delivery)$("addr").value="";
   draw();
 }
 $("bar").onclick=()=>$("modal").classList.remove("hide");
 $("close").onclick=()=>$("modal").classList.add("hide");
 $("addr").oninput=()=>{if($("addr").value.trim()){pick("Delivery");draw()}};
 $("send").onclick=()=>{
-  if(!D.open)return alert(D.closedText);
+  if(JSON.stringify(status())!==last){render();return alert(status().open?"El delivery ya cerró. Revisá tu pedido.":D.closedText)}
+  if(!status().open)return alert(D.closedText);
   const list=items(),pending=list.some(x=>!x.p.price),m=mode(),t=sum()+ship();
   const L=[D.msgStart,"",...list.map(({p,q})=>`• ${q} x ${p.name}`+(p.price?` — ${money(p.price*q)}`:" — a confirmar")),""];
   if(m)L.push("Entrega: "+m);
@@ -111,5 +147,5 @@ $("send").onclick=()=>{
   L.push("",D.msgEnd);
   location.href=`https://api.whatsapp.com/send?phone=${D.whatsapp.replace(/\D/g,"")}&text=${encodeURIComponent(L.join("\n"))}`;
 };
-fetch("/api/data").then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>$("menu").textContent="No se pudo cargar el menú. Recargá la página.");
+fetch("/api/data").then(r=>{const t=Date.parse(r.headers.get("date"));if(t&&Math.abs(t-Date.now())>12e4)skew=t-Date.now();return r.json()}).then(d=>{D=d;render()}).catch(()=>$("menu").textContent="No se pudo cargar el menú. Recargá la página.");
 </script></body></html>
