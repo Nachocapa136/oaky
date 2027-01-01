@@ -14,14 +14,44 @@ h1{font-size:2.3rem;margin-top:16px}
 nav{position:sticky;top:0;z-index:2;background:var(--bg);padding:10px 0;display:flex;gap:8px;overflow-x:auto}
 nav button{white-space:nowrap}
 section{scroll-margin-top:70px}
-h2{font-size:1.6rem;margin:22px 0 12px;color:var(--accent)}
-.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
-.item{display:flex;gap:12px;align-items:center}
-.ph{width:88px;height:88px;border-radius:14px;object-fit:cover;background:#0d0a09;display:grid;place-items:center;font-size:2.4rem;flex:none}
-.info{flex:1;min-width:0}
-.info p{color:var(--mut);font-size:.85rem}
-.price{font-weight:800;color:var(--accent);font-size:1.1rem}
-.add{width:42px;height:42px;padding:0;font-size:1.4rem;flex:none}
+h2{font-size:2rem;margin:28px 0 14px;color:var(--accent)}
+nav button{transition:background .2s,transform .15s}
+nav button.on{background:var(--accent);border-color:var(--accent);color:#1c1200}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(270px,1fr))}
+.prod{background:var(--card);border-radius:28px;overflow:hidden;display:flex;flex-direction:column;border:2px solid transparent;transition:border-color .2s,transform .2s}
+.prod.in{border-color:var(--accent)}
+.shot{display:block;position:relative;padding:0;border:0;border-radius:0;aspect-ratio:4/3;overflow:hidden;width:100%}
+.shot img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .35s}
+.tag{position:absolute;right:12px;bottom:12px;background:var(--accent);color:#1c1200;font:400 1.35rem 'Lilita One',sans-serif;padding:6px 14px;border-radius:14px;transform:rotate(-4deg);box-shadow:4px 4px 0 var(--accent2)}
+.more{position:absolute;left:12px;top:12px;background:#000b;color:#fff;font-size:.8rem;padding:5px 12px;border-radius:999px}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:8px;flex:1}
+.body h3{font-size:1.35rem}
+.body p{color:var(--mut);font-size:.88rem;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.prod.mini .body{flex-direction:row;align-items:center;justify-content:space-between}
+.price{font-weight:800;color:var(--accent)}
+.act{display:flex;align-items:center;gap:8px;margin-top:auto}
+.act button{height:48px;font-size:1.2rem;transition:transform .12s}
+.act .plus{flex:1;background:var(--accent);border-color:var(--accent);color:#1c1200}
+.act .minus,.act b{display:none}
+.act.on .minus,.act.on b{display:block}
+.act.on .minus,.act.on .plus{flex:none;width:48px;padding:0}
+.act b{flex:1;text-align:center;font:400 1.5rem 'Lilita One',sans-serif}
+.act button:disabled{opacity:.45;cursor:default}
+.mini .act{margin:0;flex:none}.mini .act.on b{min-width:28px}
+button:active:not(:disabled){transform:scale(.93)}
+@media(hover:hover){.prod:hover{transform:translateY(-4px)}.shot:hover img{transform:scale(1.07)}}
+#detail{margin:auto auto 0;width:100%;max-width:520px;max-height:92vh;border:0;border-radius:28px 28px 0 0;padding:0;background:var(--card);color:var(--text);overflow:auto}
+#detail::backdrop{background:#000c}
+#detail[open]{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+#detail img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+#detail .body{gap:12px}#detail h3{font-size:1.8rem}#detail .price{font-size:1.5rem}
+#detail p{display:block;font-size:1rem}
+#detail .x{position:absolute;right:12px;top:12px;width:42px;height:42px;padding:0;background:#000b;color:#fff;z-index:1}
+.fly{position:fixed;z-index:9;font-size:2rem;pointer-events:none}
+#bar.bump{animation:bump .35s}
+@keyframes bump{50%{transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #bar{position:fixed;left:16px;right:16px;bottom:16px;max-width:868px;margin:auto;padding:16px;font-size:1.05rem;box-shadow:0 8px 30px #000b}
 #modal{position:fixed;inset:0;background:#000b;z-index:5;display:flex;align-items:flex-end;justify-content:center}
 #sheet{background:var(--card);width:100%;max-width:520px;max-height:90vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px}
@@ -46,6 +76,7 @@ footer{text-align:center;color:var(--mut);padding:40px 16px 110px;font-size:.85r
   <button id="send" class="main" style="width:100%">Enviar pedido por WhatsApp</button>
   <button id="close" style="width:100%;margin-top:8px">Seguir comprando</button>
 </div></div>
+<dialog id="detail" aria-label="Detalle del producto"></dialog>
 <script>
 const $=id=>document.getElementById(id);
 const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
@@ -91,7 +122,49 @@ const schedule=()=>`Atención de ${D.openTime} a ${D.closeTime} · Delivery hast
 function refresh(){if(D&&JSON.stringify(status())!==last)render()}
 setInterval(refresh,15000);
 document.addEventListener("visibilitychange",refresh);
+// Botón "Agregar" que pasa a ser contador cuando el producto está en el pedido
+function actions(p,icon){
+  const w=el("div","act"),m=el("button","minus","−"),n=el("b"),a=el("button","plus");
+  w.dataset.id=p.id;m.setAttribute("aria-label","Quitar "+p.name);
+  m.onclick=()=>change(p.id,-1);
+  a.onclick=()=>{fly(a,icon);change(p.id,1);navigator.vibrate?.(15)};
+  w.append(m,n,a);return w;
+}
+function fly(from,icon){
+  if(matchMedia("(prefers-reduced-motion:reduce)").matches||from.closest("dialog"))return;
+  const r=from.getBoundingClientRect(),f=el("span","fly",icon),x=r.left+r.width/2-16,y=r.top;
+  f.style.left=x+"px";f.style.top=y+"px";document.body.append(f);
+  f.animate([{transform:"none"},{transform:`translate(${(innerWidth/2-x)/2}px,-80px) scale(1.4) rotate(20deg)`},{transform:`translate(${innerWidth/2-x}px,${innerHeight-40-y}px) scale(.4)`,opacity:.3}],{duration:650,easing:"ease-in"}).onfinish=()=>{
+    f.remove();const b=$("bar");b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")};
+}
+function syncCards(){
+  const open=status().open;
+  document.querySelectorAll(".act").forEach(w=>{
+    const q=cart[w.dataset.id]||0,[m,n,a]=w.children;
+    w.classList.toggle("on",q>0);n.textContent=q;
+    a.textContent=q?"+":open?"Agregar":"Cerrado";a.disabled=!open;
+    a.setAttribute("aria-label","Agregar uno");
+    w.closest(".prod")?.classList.toggle("in",q>0);
+  });
+}
+function detail(p,icon){
+  const d=$("detail"),x=el("button","x","✕"),img=el("img"),b=el("div","body");
+  x.setAttribute("aria-label","Cerrar");x.onclick=()=>d.close();
+  img.src=p.img;img.alt=p.name;
+  b.append(el("h3",null,p.name),el("p",null,p.desc),el("div","price",p.price?money(p.price):"Consultar"),actions(p,icon));
+  d.replaceChildren(x,img,b);syncCards();d.showModal();
+}
+$("detail").onclick=e=>{if(e.target===$("detail"))$("detail").close()};
+// Marca en la barra de categorías la sección que se está viendo
+function spy(){
+  const secs=[...document.querySelectorAll("#menu section")];
+  let i=secs.findLastIndex(s=>s.getBoundingClientRect().top<140);
+  if(innerHeight+scrollY>=document.body.scrollHeight-5)i=secs.length-1;
+  [...$("nav").children].forEach((b,j)=>b.classList.toggle("on",j===Math.max(i,0)));
+}
+addEventListener("scroll",spy,{passive:true});
 function draw(){
+  syncCards();
   const list=items(),n=list.reduce((s,x)=>s+x.q,0);
   $("bar").classList.toggle("hide",!n);
   $("bar").textContent=`Ver pedido (${n})`+(sum()?` · ${money(sum())}`:"");
@@ -121,18 +194,23 @@ function render(){
   $("menu").replaceChildren(...cats.map(c=>{
     const sec=el("section"),g=el("div","grid");sec.id="c-"+c.id;sec.append(el("h2",null,c.name),g);
     D.products.filter(p=>p.cat===c.id&&p.on).forEach(p=>{
-      const card=el("div","card item"),info=el("div","info"),add=el("button","main add","+");
-      const ph=p.img?el("img","ph"):el("div","ph",c.icon);if(p.img){ph.src=p.img;ph.alt=p.name;ph.loading="lazy"}
-      info.append(el("h3",null,p.name),el("p",null,p.desc),el("div","price",p.price?money(p.price):"Consultar"));
-      add.setAttribute("aria-label","Agregar "+p.name);add.disabled=!st.open;add.onclick=()=>change(p.id,1);
-      card.append(ph,info,add);g.append(card)});
+      const card=el("article",p.img?"prod":"prod mini"),body=el("div","body"),price=p.price?money(p.price):"Consultar";
+      if(p.img){
+        const shot=el("button","shot"),img=el("img");img.src=p.img;img.alt=p.name;img.loading="lazy";
+        shot.setAttribute("aria-label","Ver "+p.name);shot.onclick=()=>detail(p,c.icon);
+        shot.append(img,el("span","more","👀 Ver más"),el("span","tag",price));
+        body.append(el("h3",null,p.name),el("p",null,p.desc));card.append(shot);
+      }else{
+        const t=el("div");t.append(el("h3",null,p.name),el("div","price",price));body.append(t);
+      }
+      body.append(actions(p,c.icon));card.append(body);g.append(card)});
     return sec}));
   const modes=[D.pickup&&"Retiro en el local",st.delivery&&"Delivery"].filter(Boolean);
   $("modes").replaceChildren(...modes.map((m,i)=>{const l=el("label","opt"),r=el("input");r.type="radio";r.name="mode";r.value=m;r.checked=!i;
     r.onchange=()=>{if(m!=="Delivery")$("addr").value="";draw()};l.append(r,m);return l}));
   $("pay").replaceChildren(...D.payments.split(",").map(x=>x.trim()).filter(Boolean).map(m=>el("option",null,m)));
   if(!st.delivery)$("addr").value="";
-  draw();
+  draw();spy();
 }
 $("bar").onclick=()=>$("modal").classList.remove("hide");
 $("close").onclick=()=>$("modal").classList.add("hide");
