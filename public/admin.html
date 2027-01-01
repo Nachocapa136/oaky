@@ -89,7 +89,7 @@ function render(){
     const cw=el("div");cw.append(el("label",null,"Categoría"),sel);
     g.append(field(p,"price","Precio (0 = Consultar)","number"),cw);
     const file=el("input");file.type="file";file.accept="image/*";
-    file.onchange=async()=>{try{p.img=await upload(file.files[0],600);touch();render()}catch(e){alert(e.message)}};
+    file.onchange=async()=>{try{p.img=await upload(file.files[0],1200);touch();render()}catch(e){alert(e.message)}};
     box.append(field(p,"name","Nombre"),g,field(p,"desc","Descripción"),el("label",null,"Foto"));
     if(p.img){const im=el("img");im.src=p.img;box.append(im)}
     box.append(file,field(p,"on","Disponible","check"));
